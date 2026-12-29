@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Goods Receiving Note - {{ receipt.grn_number }}</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 18mm 15mm;
+    }
+    body {
+      font-family: "DejaVu Sans", Arial, sans-serif;
+      color: #1e293b;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+    .company-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: 0.4px;
+    }
+    .doc-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0369a1;
+      text-align: right;
+    }
+    .doc-number {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      text-align: right;
+      margin-top: 2px;
+    }
+    .meta-grid {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 16px;
+    }
+    .meta-grid td {
+      padding: 5px 8px;
+      border: 1px solid #cbd5e1;
+      vertical-align: top;
+    }
+    .meta-label {
+      font-weight: 700;
+      color: #475569;
+      font-size: 9px;
+      text-transform: uppercase;
+      display: block;
+    }
+    table.items {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 14px;
+    }
+    table.items th {
+      background-color: #0f172a;
+      color: #ffffff;
+      text-align: left;
+      padding: 7px 6px;
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+    table.items td {
+      border-bottom: 1px solid #cbd5e1;
+      padding: 7px 6px;
+      vertical-align: top;
+    }
+    .num {
+      text-align: right;
+    }
+    .totals-box {
+      width: 45%;
+      margin-left: auto;
+      border-collapse: collapse;
+      margin-bottom: 24px;
+    }
+    .totals-box td {
+      padding: 5px 8px;
+      border: 1px solid #cbd5e1;
+    }
+    .totals-box tr.grand td {
+      font-weight: 700;
+      background-color: #f1f5f9;
+      font-size: 12px;
+    }
+    .signatures {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 32px;
+    }
+    .signatures td {
+      width: 33.3%;
+      padding-top: 28px;
+      padding-right: 16px;
+    }
+    .sig-line {
+      border-top: 1px solid #334155;
+      padding-top: 4px;
+      font-size: 10px;
+      color: #475569;
+    }
+    .footer {
+      margin-top: 28px;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 6px;
+      font-size: 9px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="company-name">CONSTRUCTION WAREHOUSE CONTROL</div>
+      <div>Immutable Material Receiving Record</div>
+    </div>
+    <div>
+      <div class="doc-title">GOODS RECEIVING NOTE (GRN)</div>
+      <div class="doc-number">{{ receipt.grn_number }}</div>
+    </div>
+  </div>
+
+  <table class="meta-grid">
+    <tr>
+      <td><span class="meta-label">Warehouse</span>{{ receipt.warehouse.code }} — {{ receipt.warehouse.name }}</td>
+      <td><span class="meta-label">Received Date (UTC)</span>{{ receipt.received_at|date:"Y-m-d H:i" }}</td>
+    </tr>
+    <tr>
+      <td><span class="meta-label">Supplier</span>{{ receipt.supplier_name }}</td>
+      <td><span class="meta-label">Delivery Note Ref</span>{{ receipt.delivery_note_ref }}</td>
+    </tr>
+    <tr>
+      <td><span class="meta-label">Received By</span>{{ receipt.received_by.get_full_name|default:receipt.received_by.username }} ({{ receipt.received_by.role }})</td>
+      <td><span class="meta-label">Notes</span>{{ receipt.notes|default:"—" }}</td>
+    </tr>
+  </table>
+
+  <table class="items">
+    <thead>
+      <tr>
+        <th>SKU</th>
+        <th>Description</th>
+        <th class="num">Entered Qty</th>
+        <th class="num">Base Qty</th>
+        <th class="num">Unit Cost (Excl VAT)</th>
+        <th class="num">VAT %</th>
+        <th class="num">Line Total (Excl VAT)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for line in lines %}
+      <tr>
+        <td><strong>{{ line.item.sku }}</strong></td>
+        <td>{{ line.item.name }}</td>
+        <td class="num">{{ line.entered_qty }} {{ line.entered_uom }}</td>
+        <td class="num">{{ line.base_qty }} {{ line.item.base_uom }}</td>
+        <td class="num">{{ line.unit_cost_excl_vat }}</td>
+        <td class="num">{{ line.vat_pct }}%</td>
+        <td class="num">{{ line.subtotal_excl_vat }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <table class="totals-box">
+    <tr>
+      <td>Subtotal (Excl. VAT)</td>
+      <td class="num">{{ subtotal_excl_vat }}</td>
+    </tr>
+    <tr>
+      <td>VAT Total</td>
+      <td class="num">{{ vat_total }}</td>
+    </tr>
+    <tr class="grand">
+      <td>Grand Total (Incl. VAT)</td>
+      <td class="num">{{ grand_total_incl_vat }}</td>
+    </tr>
+  </table>
+
+  <table class="signatures">
+    <tr>
+      <td><div class="sig-line">Storekeeper Signature ({{ receipt.received_by.username }})</div></td>
+      <td><div class="sig-line">Delivery Driver / Supplier Rep</div></td>
+      <td><div class="sig-line">Warehouse Supervisor Verification</div></td>
+    </tr>
+  </table>
+
+  <div class="footer">
+    System Document ID: {{ receipt.id }} | Generated strictly from persisted StockLedger &amp; GRN records.
+  </div>
+</body>
+</html>

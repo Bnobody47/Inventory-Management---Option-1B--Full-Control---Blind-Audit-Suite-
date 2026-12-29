@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Gate Pass / GIN - {{ handoff.gin_number }}</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 18mm 15mm;
+    }
+    body {
+      font-family: "DejaVu Sans", Arial, sans-serif;
+      color: #1e293b;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+    .company-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .doc-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #b45309;
+      text-align: right;
+    }
+    .doc-number {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      text-align: right;
+    }
+    .top-grid {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .meta-table {
+      width: 68%;
+      border-collapse: collapse;
+    }
+    .meta-table td {
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      vertical-align: top;
+    }
+    .meta-label {
+      font-weight: 700;
+      color: #475569;
+      font-size: 9px;
+      text-transform: uppercase;
+      display: block;
+    }
+    .qr-box {
+      width: 28%;
+      border: 1px solid #cbd5e1;
+      padding: 8px;
+      text-align: center;
+      background-color: #f8fafc;
+    }
+    .qr-box img {
+      width: 120px;
+      height: 120px;
+    }
+    .qr-caption {
+      font-size: 9px;
+      color: #475569;
+      margin-top: 4px;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      font-weight: 700;
+      font-size: 10px;
+      border-radius: 3px;
+      background-color: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+    }
+    table.items {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 18px;
+    }
+    table.items th {
+      background-color: #0f172a;
+      color: #ffffff;
+      text-align: left;
+      padding: 8px 6px;
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+    table.items td {
+      border: 1px solid #cbd5e1;
+      padding: 8px 6px;
+    }
+    .num {
+      text-align: right;
+    }
+    .signatures {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 36px;
+    }
+    .signatures td {
+      width: 33.3%;
+      padding-top: 30px;
+      padding-right: 16px;
+    }
+    .sig-line {
+      border-top: 1px solid #334155;
+      padding-top: 4px;
+      font-size: 10px;
+      color: #475569;
+    }
+    .footer {
+      margin-top: 28px;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 6px;
+      font-size: 9px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="company-name">CONSTRUCTION WAREHOUSE CONTROL</div>
+      <div>Two-Party Material Gate Pass &amp; Goods Issue Note</div>
+    </div>
+    <div>
+      <div class="doc-title">GOODS ISSUE NOTE / GATE PASS</div>
+      <div class="doc-number">{{ handoff.gin_number }}</div>
+    </div>
+  </div>
+
+  <div class="top-grid">
+    <table class="meta-table">
+      <tr>
+        <td><span class="meta-label">Warehouse</span>{{ handoff.warehouse.code }} — {{ handoff.warehouse.name }}</td>
+        <td><span class="meta-label">Status</span><span class="status-badge">{{ handoff.status }}</span></td>
+      </tr>
+      <tr>
+        <td><span class="meta-label">Issued By (Storekeeper)</span>{{ handoff.storekeeper.get_full_name|default:handoff.storekeeper.username }}</td>
+        <td><span class="meta-label">Receiving Site Engineer</span>{{ handoff.receiver.get_full_name|default:handoff.receiver.username }}</td>
+      </tr>
+      <tr>
+        <td><span class="meta-label">Project Code</span>{{ handoff.project_code|default:"—" }}</td>
+        <td><span class="meta-label">BOQ Line Code</span>{{ handoff.boq_line_code|default:"—" }}</td>
+      </tr>
+      <tr>
+        <td><span class="meta-label">Issued At (UTC)</span>{{ handoff.created_at|date:"Y-m-d H:i" }}</td>
+        <td><span class="meta-label">Resolved At (UTC)</span>{% if handoff.resolved_at %}{{ handoff.resolved_at|date:"Y-m-d H:i" }}{% else %}Pending Confirmation{% endif %}</td>
+      </tr>
+    </table>
+    <div class="qr-box">
+      <img src="{{ qr_data_uri }}" alt="Handoff QR Code" />
+      <div class="qr-caption">Scan with Site Engineer Mobile App to Confirm Receipt</div>
+    </div>
+  </div>
+
+  <table class="items">
+    <thead>
+      <tr>
+        <th>SKU</th>
+        <th>Material Name</th>
+        <th class="num">Entered Qty</th>
+        <th class="num">Issued Base Qty</th>
+        <th class="num">Confirmed Base Qty</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>{{ handoff.item.sku }}</strong></td>
+        <td>{{ handoff.item.name }}</td>
+        <td class="num">{{ handoff.entered_qty }} {{ handoff.entered_uom }}</td>
+        <td class="num">{{ handoff.issued_base_qty }} {{ handoff.item.base_uom }}</td>
+        <td class="num">
+          {% if handoff.confirmed_base_qty != None %}
+            {{ handoff.confirmed_base_qty }} {{ handoff.item.base_uom }}
+          {% else %}
+            —
+          {% endif %}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  {% if handoff.dispute_notes %}
+  <p><strong>Dispute Notes:</strong> {{ handoff.dispute_notes }}</p>
+  {% endif %}
+  {% if handoff.resolution_notes %}
+  <p><strong>Resolution Notes:</strong> {{ handoff.resolution_notes }}</p>
+  {% endif %}
+
+  <table class="signatures">
+    <tr>
+      <td><div class="sig-line">Issued By ({{ handoff.storekeeper.username }})</div></td>
+      <td><div class="sig-line">Security Gate Check</div></td>
+      <td><div class="sig-line">Received By ({{ handoff.receiver.username }})</div></td>
+    </tr>
+  </table>
+
+  <div class="footer">
+    System Handoff ID: {{ handoff.id }} | Generated strictly from persisted StockHandoff record.
+  </div>
+</body>
+</html>
